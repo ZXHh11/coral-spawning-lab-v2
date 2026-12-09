@@ -205,6 +205,7 @@ const LAB = {
 
   render() {
     return `
+    ${typeof storyMissionRibbon === 'function' ? storyMissionRibbon() : ''}
     <div class="lab-grid">
       <div class="scene-card">
         <div class="scene t-day" id="labScene">
@@ -346,6 +347,29 @@ const LAB = {
     let spawnLock = false;
     let attemptCount = 0;
     let archiveSeen = false;
+    const storyMode = !!(State.story && State.story.view === 'observe');
+    const storyTouched = new Set();
+    let storyObserved = false;
+
+    function storyStep(step) {
+      if (!storyMode) return;
+      const bar = $('#storyMissionRibbon', root);
+      if (!bar) return;
+      const order = ['look', 'tune', 'wait', 'done'];
+      const active = order.indexOf(step);
+      $$('.mr-step', bar).forEach(el => {
+        const i = order.indexOf(el.dataset.mr);
+        el.classList.toggle('on', i === active);
+        el.classList.toggle('done', step === 'done' || i < active);
+      });
+      bar.classList.toggle('is-done', step === 'done');
+    }
+    function touchStory(key) {
+      if (!storyMode) return;
+      storyTouched.add(key);
+      if (storyObserved && storyTouched.size >= 4) storyStep('wait');
+    }
+    storyStep('look');
 
     if (new URLSearchParams(location.search).get('spawn')) {
       st.season = 'summer'; st.temp = 27; st.moon = 3; st.time = 'night';
@@ -519,6 +543,8 @@ const LAB = {
           'Now adjust the four conditions, then press "Wait out the night".') + '</span>', 2,
         pick('调条件 · 守一夜', 'Set the dials · wait it out'));
       attn('btnSpawn');
+      storyObserved = true;
+      storyStep(storyTouched.size >= 4 ? 'wait' : 'tune');
       const rect = scene.getBoundingClientRect();
       FX.burst(rect.left + rect.width * 0.5, rect.top + rect.height * 0.55, 10);
       if (st.temp >= 30) discover('bleach', '白化警报', '水温超过 30°C，共生藻离开珊瑚，珊瑚失去颜色。', 50);
@@ -530,6 +556,7 @@ const LAB = {
       setNote(pick('你关掉手电，坐在礁石边等。', 'You switch off the torch and wait by the rock.'), 3,
         pick('守一夜', 'Wait it out'));
       attn(null);
+      storyStep('wait');
       setTimeout(() => {
         if (ripe() && okTime() && st.time !== 'deep') {
           logNight('ok');
@@ -584,6 +611,8 @@ const LAB = {
     function spawn() {
       if (spawnLock) return;
       spawnLock = true;
+      const storyOn = storyMode;
+      storyStep('done');
       const first = !State.modules.lab;
       const n = 34;
       for (let i = 0; i < n; i++) {
@@ -639,6 +668,7 @@ const LAB = {
             <p class="small muted" style="margin-top:12px">你刚才选的那四个数，不是标准答案。换个海区、换个物种，数字都会变一点。</p>
             <p style="margin-top:12px;color:#ffd166">${pick('🔓 另外 7 个板块已解锁——结构、卵细胞、地图、旅程、浅水与深水、满月之后、防晒霜都在等着。', '🔓 The other 7 sections are open — structure, eggs, map, journey, shallow vs deep, why after full moon, sunscreen — all waiting.')}</p>
             <p class="small muted">${pick('想接着刚才的发现？推荐先看「精卵束剖面」——你看到的卵带，就是由无数个这样的精卵束组成的。', 'Want to follow up on what you just saw? Start with the bundle cross-section — the slick you witnessed is made of countless bundles like this one.')}</p>
+            ${storyOn ? `<p class="story-next">${pick('任务 01 完成 · 回潜点种珊瑚，把观察变成行动。', 'Mission 01 complete · head back to the dive site and turn observation into action.')}</p>` : ''}
             <figure class="spawn-video">
               <video controls playsinline preload="metadata" poster="assets/video/poster.jpg">
                 <source src="assets/video/coral-spawn.mp4" type="video/mp4">
@@ -647,10 +677,30 @@ const LAB = {
               <figcaption>${pick('真实影像 · 广东卫视《野性广东》：大鹏湾珊瑚产卵', 'Real footage · “Wild Guangdong”, Guangdong TV: coral spawning in Dapeng Bay')} · <a href="assets/video/coral-spawn.mp4" download>${pick('下载视频', 'Download MP4')}</a></figcaption>
             </figure>
             <div class="modal-actions">
-              <button class="btn primary" data-home>去看看解锁的板块</button>
-              <button class="btn" data-close>留在实验室继续守</button>
+              ${storyOn
+                ? `<button class="btn primary" id="btnStoryNext">回潜点 · 种珊瑚 →</button>
+                   <button class="btn" id="btnUnlocked">去看看解锁的板块</button>`
+                : `<button class="btn primary" id="btnUnlocked">去看看解锁的板块</button>`}
+              <button class="btn ghost" data-close>留在实验室继续守</button>
             </div>
           `);
+          const storyNext = $('#btnStoryNext');
+          if (storyNext) storyNext.addEventListener('click', () => {
+            closeModal();
+            State.story.view = 'hub';
+            currentModule = null;
+            renderDive();
+            showScreen('dive');
+            renderHud();
+          });
+          const unlocked = $('#btnUnlocked');
+          if (unlocked) unlocked.addEventListener('click', () => {
+            closeModal();
+            currentModule = null;
+            renderHome();
+            showScreen('home');
+            renderHud();
+          });
         }, 2400);
         discover('lab-spawn', '大产卵现场', '整片珊瑚礁在同一晚释放精卵束，海面形成卵带。', 100);
       } else {
@@ -865,16 +915,16 @@ const LAB = {
 
     /* ---- 事件 ---- */
     $$('#seasonSeg button', root).forEach(b => b.addEventListener('click', () => {
-      st.season = b.dataset.v; saveState(); paint();
+      st.season = b.dataset.v; saveState(); paint(); touchStory('season');
     }));
     $$('#timeSeg button', root).forEach(b => b.addEventListener('click', () => {
-      st.time = b.dataset.v; saveState(); paint();
+      st.time = b.dataset.v; saveState(); paint(); touchStory('time');
     }));
     $('#tempRange', root).addEventListener('input', e => {
-      st.temp = Number(e.target.value); saveState(); paint();
+      st.temp = Number(e.target.value); saveState(); paint(); touchStory('temp');
     });
     $('#moonRange', root).addEventListener('input', e => {
-      st.moon = Number(e.target.value); saveState(); paint();
+      st.moon = Number(e.target.value); saveState(); paint(); touchStory('moon');
     });
     $('#btnObserve', root).addEventListener('click', observe);
     $('#btnSpawn', root).addEventListener('click', attempt);

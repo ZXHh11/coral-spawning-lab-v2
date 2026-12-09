@@ -6,6 +6,8 @@ const HK_DICT = {"p":{"一出生":"一出生","一分钟":"一分鐘","一只":"
 
 // 补充：项目新增文案用到的词组（由 OpenCC s2hk 核定）
 HK_DICT.p['归零'] = '歸零';
+HK_DICT.p['抢空间'] = '搶空間';
+HK_DICT.p['抢'] = '搶';
 const HK_KEYS = Object.keys(HK_DICT.p).sort((a, b) => b.length - a.length);
 const HK_CACHE = new Map();
 

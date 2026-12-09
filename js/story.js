@@ -35,8 +35,29 @@ function markStoryObserve() {
   ensureStory();
   if (!State.story.acts.observe) {
     State.story.acts.observe = true;
+    State.story.view = 'hub';
     saveState();
   }
+}
+
+/* 任务 01 进入实验室时的任务条：把「随便玩玩」变成一条明确的观察路线 */
+function storyMissionRibbon() {
+  if (!State.story || State.story.view !== 'observe') return '';
+  const steps = [
+    ['look', '下潜观察', 'Dive & look'],
+    ['tune', '调四个条件', 'Set four conditions'],
+    ['wait', '守候今晚', 'Wait it out']
+  ];
+  return `<div class="mission-ribbon" id="storyMissionRibbon">
+    <div class="mr-copy">
+      <span class="mr-kicker">${pick('任务 01 · 大产卵观察', 'Mission 01 · Mass-spawn watch')}</span>
+      <b>${pick('先看懂，再守夜', 'Read the reef, then wait')}</b>
+      <span class="mr-sub">${pick('看珊瑚状态 → 调四个条件 → 守到整片礁区产卵', 'Check the polyps → set four conditions → watch the whole reef spawn')}</span>
+    </div>
+    <div class="mr-steps" aria-label="${pick('任务步骤', 'Mission steps')}">
+      ${steps.map(([k, zh, en], i) => `<span class="mr-step${i === 0 ? ' on' : ''}" data-mr="${k}"><i>${i + 1}</i>${pick(zh, en)}</span>`).join('')}
+    </div>
+  </div>`;
 }
 
 /* ---------------- 潜点主页 ---------------- */
@@ -144,6 +165,8 @@ function bindDive() {
 function startMission(id) {
   ensureStory();
   if (id === 'observe') {
+    State.story.view = 'observe';
+    saveState();
     openModule('lab');
   } else if (id === 'plant') {
     State.story.view = 'plant';
@@ -155,8 +178,37 @@ function startMission(id) {
 }
 
 /* ---------------- 种珊瑚 ---------------- */
+function coralSVG(i) {
+  const palettes = [
+    ['#ff9fb1', '#ffd166'], ['#c6a4ff', '#8fe3ff'], ['#7ef0dc', '#ffd166'],
+    ['#ffb37a', '#ffe6a8'], ['#ff8fa3', '#c6a4ff']
+  ];
+  const [main, tip] = palettes[i % palettes.length];
+  return `<svg class="coral-svg" viewBox="0 0 100 100" aria-hidden="true">
+    <defs><linearGradient id="cg${i}" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="${main}" stop-opacity=".55"/>
+      <stop offset="1" stop-color="${main}"/>
+    </linearGradient></defs>
+    <path d="M50 96 V62 M50 76 C39 72 31 58 28 38 M50 68 C62 64 71 50 74 30 M50 82 C40 78 34 70 31 60 M50 78 C60 74 68 65 71 54"
+      fill="none" stroke="url(#cg${i})" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="28" cy="38" r="4.5" fill="${tip}"/><circle cx="74" cy="30" r="4.5" fill="${tip}"/>
+    <circle cx="31" cy="60" r="3.5" fill="${tip}"/><circle cx="71" cy="54" r="3.5" fill="${tip}"/>
+    <circle cx="50" cy="62" r="3" fill="${tip}" opacity=".8"/>
+  </svg>`;
+}
+
 function renderPlantGame(host) {
-  const tiles = ['rock', 'sand', 'rock', 'algae', 'rock', 'slope', 'rock', 'sand', 'rock'];
+  const tiles = [
+    { type: 'rock', good: true, points: 20 },
+    { type: 'sand', good: false },
+    { type: 'rock', good: true, points: 20 },
+    { type: 'algae', good: false },
+    { type: 'rock', good: true, points: 20 },
+    { type: 'slope', good: false },
+    { type: 'rock', good: true, points: 20 },
+    { type: 'sand', good: false },
+    { type: 'rock', good: true, points: 20 }
+  ];
   const names = {
     rock: pick('礁石', 'Rock'),
     sand: pick('沙地', 'Sand'),
@@ -164,26 +216,52 @@ function renderPlantGame(host) {
     slope: pick('斜坡', 'Slope')
   };
   let planted = 0;
+  let health = 0;
+  let finishing = false;
+
   host.innerHTML = `
     <div class="game-head">
       <button class="btn ghost" id="storyBack">${pick('← 返回潜点', '← Back to dive')}</button>
-      <div>
+      <div class="game-copy">
         <p class="eyebrow">${pick('任务 02 · 珊瑚种植', 'Mission 02 · Coral planting')}</p>
         <h2>${pick('把 5 株珊瑚苗放下去', 'Place 5 coral fragments')}</h2>
-        <p>${pick('点一块基底放苗。稳定的礁石最容易活；沙地会被埋，藻类会抢空间。', 'Tap a surface to plant. Stable rock works best; sand buries the fragment and algae compete for space.')}</p>
+        <p>${pick('先看基底：深色、粗糙、朝光的礁石最稳。沙地会埋苗，藻类会抢空间。', 'Look at the surface first: dark, rough, sunlit rock holds best. Sand buries fragments; algae competes for space.')}</p>
       </div>
-      <div class="plant-count"><b id="plantLeft">5</b><span>${pick('株待种', 'left')}</span></div>
+      <div class="plant-score">
+        <div class="ps-count"><b id="plantLeft">5</b><span>${pick('株待种', 'left')}</span></div>
+        <div class="ps-health"><span>${pick('礁区健康', 'Reef health')}</span><b id="plantHealth">0%</b></div>
+        <div class="ps-bar"><i id="plantHealthBar"></i></div>
+      </div>
     </div>
-    <div class="plant-grid" id="plantGrid">
-      ${tiles.map((t, i) => `<button class="plant-tile ${t}" data-good="${t === 'rock' ? '1' : '0'}" data-type="${t}" aria-label="${names[t]}">
-        <span>${names[t]}</span><i></i>
-      </button>`).join('')}
+
+    <div class="plant-steps" aria-hidden="true">
+      <span class="on" data-ps="look"><i>1</i>${pick('看基底', 'Read the surface')}</span>
+      <span data-ps="plant"><i>2</i>${pick('种第一株', 'Plant the first')}</span>
+      <span data-ps="done"><i>3</i>${pick('种满 5 株', 'Reach five')}</span>
     </div>
-    <p class="game-tip" id="plantTip">${pick('提示：礁石是深色的、表面粗糙；沙地颜色浅；藻类带绿色。', 'Hint: rock is dark and rough; sand is pale; algae looks green.')}</p>
+
+    <div class="plant-stage">
+      <div class="plant-grid" id="plantGrid">
+        ${tiles.map((t, i) => {
+          const label = names[t.type];
+          const goodText = t.good ? pick('适合种植', 'good for planting') : pick('不适合种植', 'not suitable');
+          return `<button class="plant-tile ${t.type}" data-i="${i}" data-good="${t.good ? '1' : '0'}" data-type="${t.type}" data-points="${t.points || 0}" aria-label="${label}，${goodText}">
+            <span class="pt-badge">${t.type === 'rock' ? '☀' : t.type === 'sand' ? '≈' : t.type === 'algae' ? '✿' : '↘'}</span>
+            <span class="pt-label">${label}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="plant-life" id="plantLife" aria-hidden="true">
+        <span class="pl-fish f1">🐠</span><span class="pl-fish f2">🐟</span><span class="pl-fish f3">🐠</span>
+      </div>
+    </div>
+
+    <p class="game-tip plant-tip" id="plantTip" aria-live="polite">${pick('提示：先找一块深色、表面粗糙的礁石。它会稳稳接住珊瑚苗。', 'Hint: find a dark, rough patch of rock first. It will hold the fragment.')}</p>
     <div class="game-legend">
       <span><i class="lg-rock"></i>${pick('礁石 · 适合', 'Rock · good')}</span>
       <span><i class="lg-sand"></i>${pick('沙地 · 会被埋', 'Sand · buries')}</span>
       <span><i class="lg-algae"></i>${pick('藻类 · 抢空间', 'Algae · competes')}</span>
+      <span><i class="lg-slope"></i>${pick('斜坡 · 会滑落', 'Slope · slips')}</span>
     </div>`;
 
   $('#storyBack').addEventListener('click', () => {
@@ -193,23 +271,69 @@ function renderPlantGame(host) {
 
   const tip = $('#plantTip');
   const leftEl = $('#plantLeft');
+  const healthEl = $('#plantHealth');
+  const healthBar = $('#plantHealthBar');
+  const life = $('#plantLife');
+
+  function setTips(text) { tip.textContent = text; }
+  function setStep(step) {
+    $$('.plant-steps [data-ps]', host).forEach(el => {
+      const order = ['look', 'plant', 'done'];
+      const i = order.indexOf(el.dataset.ps);
+      const active = order.indexOf(step);
+      el.classList.toggle('on', i === active);
+      el.classList.toggle('done', i < active);
+    });
+  }
+  function updateHealth(points) {
+    health = Math.min(100, health + points);
+    healthEl.textContent = health + '%';
+    healthBar.style.width = health + '%';
+    life.classList.toggle('mid', health >= 35);
+    life.classList.toggle('high', health >= 75);
+  }
+  function cueNext() {
+    $$('.plant-tile.cue', host).forEach(b => b.classList.remove('cue'));
+    if (planted >= 2) return;
+    const next = $$('.plant-tile[data-good="1"]:not(.planted)', host)[0];
+    if (next) next.classList.add('cue');
+  }
+
+  setStep('look');
+  cueNext();
+
   $$('.plant-tile', host).forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.classList.contains('planted') || btn.classList.contains('bad')) return;
+      if (finishing || btn.classList.contains('planted') || btn.classList.contains('bad')) return;
       if (btn.dataset.good !== '1') {
         btn.classList.add('bad');
-        tip.textContent = btn.dataset.type === 'sand'
-          ? pick('沙地太软，苗会被埋。换一块深色礁石。', 'Sand is too soft — the fragment would be buried. Try dark rock.')
-          : pick('藻类已经占住这块地方，苗很难抢到空间。换一块。', 'Algae already holds this spot. Try another surface.');
+        const type = btn.dataset.type;
+        setTips(type === 'sand'
+          ? pick('✕ 沙地太软，苗会被埋。换一块深色、粗糙的礁石。', '✕ Sand is too soft — the fragment would be buried. Try dark, rough rock.')
+          : type === 'algae'
+            ? pick('✕ 藻类已经占住这块地方，苗抢不到空间。换一块。', '✕ Algae already holds this spot. Try another surface.')
+            : pick('✕ 斜坡站不住，珊瑚苗会滑下去。找一块平坦的礁石。', '✕ A slope will not hold the fragment. Find flat rock.'));
         setTimeout(() => btn.classList.remove('bad'), 650);
         return;
       }
+
       btn.classList.add('planted');
-      btn.innerHTML = `<span class="planted-coral">🪸</span>`;
+      btn.removeAttribute('data-good');
+      btn.setAttribute('aria-disabled', 'true');
+      btn.innerHTML = coralSVG(planted) + `<span class="pt-label">${pick('已种下', 'Planted')}</span>`;
       planted++;
       leftEl.textContent = String(5 - planted);
-      tip.textContent = pick('很好，这一株稳住了。继续找礁石。', 'Nice — that one is secure. Keep looking for rock.');
-      if (planted >= 5) finishPlant();
+      updateHealth(Number(btn.dataset.points) || 20);
+      if (planted === 1) setStep('plant');
+      if (planted >= 5) {
+        finishing = true;
+        setStep('done');
+        setTips(pick('5 株都固定住了。礁区开始有生命回来。', 'All five are secure. Life is returning to the reef.'));
+        setTimeout(finishPlant, 700);
+        return;
+      }
+      setTips(pick('很好，这一株稳住了。继续找礁石。', 'Nice — that one is secure. Keep looking for rock.'));
+      cueNext();
     });
   });
 
@@ -221,14 +345,18 @@ function renderPlantGame(host) {
     saveState();
     if (first) addMoney(1200);
     const all = storyAllDone();
+    const r = host.getBoundingClientRect();
+    if (typeof FX !== 'undefined') FX.burst(r.left + r.width / 2, r.top + 220, 28);
     host.innerHTML = `
-      <div class="game-result">
+      <div class="game-result plant-result">
         <p class="eyebrow">${pick('任务完成', 'Mission complete')}</p>
+        <div class="plant-result-coral" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => coralSVG(i)).join('')}</div>
         <h2>${pick('5 株珊瑚苗安家', '5 coral fragments settled')}</h2>
-        <p>${pick('你避开了沙地和藻类，把苗放在了稳定的礁石上。接下来，它们要自己长成珊瑚。', 'You avoided sand and algae and placed the fragments on stable rock. Now they have to grow.')}</p>
+        <p>${pick('你避开了沙地、藻类和斜坡，把苗放在了稳定的礁石上。珊瑚长起来后，鱼群会重新回到这块礁石。', 'You avoided sand, algae and slopes, and placed the fragments on stable rock. As they grow, fish will return to this patch.')}</p>
         <div class="result-stats">
           <span><b>5</b>${pick(' 株存活', ' fragments')}</span>
-          <span><b>+12</b>${pick(' 礁区健康', ' reef health')}</span>
+          <span><b>${health}%</b>${pick(' 礁区健康', ' reef health')}</span>
+          <span><b>+12</b>${pick(' 鱼群回归', ' fish return')}</span>
         </div>
         <button class="btn primary" id="plantBack">${pick('回到潜点 →', 'Back to dive →')}</button>
       </div>`;

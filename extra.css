@@ -939,3 +939,152 @@ body.lang-en .intro-desc br{display:none}
 .spawn-video figcaption{margin-top:7px;font-size:11px;line-height:1.7;color:var(--muted-2)}
 .spawn-video figcaption a{color:var(--cyan);text-decoration:underline;text-underline-offset:2px}
 .modal-card .spawn-video p{margin:0}
+
+/* ============================================================
+   2.0 · 任务 01：实验室里的任务条
+   ============================================================ */
+.mission-ribbon{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  margin:0 0 16px;padding:14px 18px;border-radius:16px;
+  border:1px solid rgba(95,224,208,.26);
+  background:
+    radial-gradient(120% 180% at 100% 0%,rgba(95,224,208,.13),transparent 55%),
+    linear-gradient(100deg,rgba(6,28,42,.88),rgba(6,22,34,.74));
+  box-shadow:0 14px 34px -26px rgba(0,0,0,.8);
+}
+.mr-copy{display:flex;flex-direction:column;gap:2px;min-width:260px}
+.mr-kicker{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan)}
+.mr-copy b{font-size:16px;font-weight:650;letter-spacing:.01em}
+.mr-sub{font-size:11.5px;line-height:1.65;color:var(--muted)}
+.mr-steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mr-step{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;
+  border:1px solid var(--line);font-size:10.5px;color:var(--muted-2);white-space:nowrap;
+  transition:.2s;
+}
+.mr-step i{
+  display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;
+  font-style:normal;font-size:9px;color:var(--muted-2);border:1px solid var(--line);
+}
+.mr-step.done{color:var(--cyan);border-color:rgba(95,224,208,.34)}
+.mr-step.done i{color:#04221f;background:var(--cyan);border-color:transparent}
+.mr-step.on{color:#fff;border-color:rgba(255,209,102,.55);background:rgba(255,209,102,.10);box-shadow:0 0 0 3px rgba(255,209,102,.05)}
+.mr-step.on i{color:#241a04;background:var(--gold);border-color:transparent}
+.mission-ribbon.is-done{border-color:rgba(95,224,208,.5)}
+@media (max-width:760px){
+  .mission-ribbon{padding:12px 14px;gap:10px}
+  .mr-copy{min-width:0;width:100%}
+  .mr-copy b{font-size:15px}
+  .mr-sub{font-size:11px}
+  .mr-steps{width:100%;gap:4px}
+  .mr-step{flex:1;justify-content:center;padding:5px 6px;font-size:9.5px}
+}
+
+/* ============================================================
+   2.0 · 任务 02：珊瑚种植
+   ============================================================ */
+.game-head>div:not(.plant-score):not(.clean-count){flex:1;min-width:240px}
+.game-head>.plant-score{
+  flex:0 0 196px;width:196px;min-width:0;padding:11px 14px;border-radius:14px;
+  border:1px solid var(--line);background:rgba(4,16,26,.55);backdrop-filter:blur(8px);
+}
+.ps-count{display:flex;align-items:baseline;gap:6px}
+.ps-count b{font-size:26px;line-height:1;color:var(--cyan);font-variant-numeric:tabular-nums}
+.ps-count span{font-size:10px;color:var(--muted-2)}
+.ps-health{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:7px}
+.ps-health span{font-size:9.5px;color:var(--muted-2)}
+.ps-health b{font-size:12px;color:var(--gold);font-variant-numeric:tabular-nums}
+.ps-bar{height:4px;margin-top:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.ps-bar i{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#5fe0d0,#ffd166);transition:width .55s cubic-bezier(.2,.8,.2,1)}
+
+.plant-steps{
+  display:flex;justify-content:center;gap:8px;flex-wrap:wrap;
+  max-width:680px;margin:0 auto 10px;font-size:10px;color:var(--muted-2);
+}
+.plant-steps span{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;border:1px solid transparent}
+.plant-steps i{
+  display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;
+  border:1px solid var(--line);font-style:normal;font-size:9px;
+}
+.plant-steps .on{color:var(--text);border-color:rgba(255,209,102,.42);background:rgba(255,209,102,.08)}
+.plant-steps .on i{color:#241a04;background:var(--gold);border-color:transparent}
+.plant-steps .done{color:var(--cyan)}
+.plant-steps .done i{color:#04221f;background:var(--cyan);border-color:transparent}
+
+.plant-stage{position:relative;max-width:680px;margin:0 auto}
+.plant-stage .plant-grid{max-width:100%;margin:0;gap:10px}
+.plant-tile{
+  aspect-ratio:1.2/1;border-radius:14px;border:1px solid rgba(255,255,255,.15);
+  padding:0;isolation:isolate;box-shadow:inset 0 -24px 34px rgba(0,0,0,.24);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.plant-tile:hover{transform:translateY(-2px);border-color:rgba(95,224,208,.6);box-shadow:inset 0 -24px 34px rgba(0,0,0,.24),0 8px 22px -16px #000}
+.plant-tile:before{opacity:.38}
+.plant-tile .pt-badge{
+  position:absolute;left:9px;top:8px;z-index:3;width:19px;height:19px;border-radius:50%;
+  display:grid;place-items:center;font-size:10px;color:rgba(255,255,255,.8);
+  background:rgba(4,18,30,.34);border:1px solid rgba(255,255,255,.18);
+}
+.plant-tile .pt-label{
+  position:absolute;left:10px;bottom:8px;z-index:3;font-size:10px;letter-spacing:.02em;
+  color:rgba(255,255,255,.82);text-shadow:0 1px 6px rgba(0,0,0,.45);
+}
+.plant-tile.sand .pt-label{color:#3b2f22;text-shadow:none}
+.plant-tile.sand .pt-badge{color:#3b2f22;background:rgba(255,255,255,.28);border-color:rgba(59,47,34,.22)}
+.plant-tile.algae .pt-badge{color:#eafff1;background:rgba(10,50,28,.45)}
+.plant-tile.planted{border-color:rgba(95,224,208,.55);background:linear-gradient(145deg,#164a48,#0b2b2d);box-shadow:inset 0 -24px 34px rgba(0,0,0,.2),0 0 0 1px rgba(95,224,208,.15)}
+.plant-tile.planted .pt-label{color:rgba(200,245,236,.64);font-size:9px}
+.plant-tile.cue{animation:cuePulse 1.8s ease-in-out infinite;border-color:rgba(255,209,102,.75)}
+@keyframes cuePulse{
+  0%,100%{box-shadow:inset 0 -24px 34px rgba(0,0,0,.2),0 0 0 0 rgba(255,209,102,.28)}
+  50%{box-shadow:inset 0 -24px 34px rgba(0,0,0,.2),0 0 0 6px rgba(255,209,102,0)}
+}
+.coral-svg{
+  overflow:visible;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35));
+  transform-origin:50% 92%;animation:coralRise .7s cubic-bezier(.2,.8,.2,1) both;
+}
+.plant-tile .coral-svg{
+  position:absolute;left:8%;bottom:5%;width:84%;height:88%;z-index:2;
+}
+@keyframes coralRise{from{transform:scale(.25) translateY(10px);opacity:0}70%{transform:scale(1.06)}to{transform:scale(1);opacity:1}}
+
+.plant-life{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .8s ease}
+.plant-life.mid{opacity:.38}
+.plant-life.high{opacity:.9}
+.pl-fish{position:absolute;font-size:17px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45));animation:fishDrift 7s ease-in-out infinite}
+.pl-fish.f1{right:7%;top:18%}
+.pl-fish.f2{left:12%;top:44%;font-size:14px;animation-delay:-2.4s}
+.pl-fish.f3{right:22%;bottom:16%;font-size:14px;animation-delay:-4.2s}
+@keyframes fishDrift{0%,100%{transform:translate(0,0) rotate(-2deg)}50%{transform:translate(-9px,5px) rotate(2deg)}}
+
+.plant-tip{
+  max-width:680px;margin:12px auto 0;padding:9px 12px;border-radius:10px;
+  border:1px solid var(--line);background:rgba(4,16,26,.38);
+  font-size:11.5px;line-height:1.65;color:var(--muted);
+}
+.lg-slope{background:#587885}
+.plant-result .plant-result-coral{display:flex;justify-content:center;align-items:flex-end;height:72px;margin:4px 0 8px}
+.plant-result-coral svg{width:58px;height:58px;margin:0 -5px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))}
+.plant-result .result-stats b{font-size:20px}
+.story-next{
+  margin:14px 0 2px!important;padding:9px 12px;border-radius:10px;
+  border:1px solid rgba(255,209,102,.3);background:rgba(255,209,102,.09);
+  color:#ffe6a8!important;font-size:12px!important;line-height:1.7;
+}
+@media (max-width:620px){
+  .game-head>.plant-score{flex:0 0 100%;width:100%}
+  .plant-stage .plant-grid{grid-template-columns:repeat(3,1fr);gap:7px}
+  .plant-tile{aspect-ratio:1/1}
+  .plant-tile .pt-badge{left:7px;top:6px}
+  .plant-tile .pt-label{left:8px;bottom:6px;font-size:9px}
+  .plant-steps{gap:4px}
+  .plant-steps span{font-size:9px;padding:3px 6px}
+  .plant-result-coral svg{width:46px;height:46px}
+}
+
+/* ===== 图片未加载时的占位底色：避免出现突兀空白块 ===== */
+.fn-photo{background:#0a2233}
+.fn-photo-img{background-color:#0d2a3a}
+.mission-photo{background-color:#0a2233}
+.mission-card{background-color:#061724}
+.clean-scene{background-color:#0a2233}
