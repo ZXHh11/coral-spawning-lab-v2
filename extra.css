@@ -757,9 +757,10 @@ body.lang-en .intro-desc br{display:none}
    2.0 · 第一人称潜水任务
    ============================================================ */
 :root{
-  --img-hero:url(assets/img/reef-hero.jpg);
-  --img-acropora:url(assets/img/reef-acropora.jpg);
-  --img-fish:url(assets/img/reef-fish.jpg);
+  /* 优先 WebP（约为 JPEG 的一半），旧浏览器回落到 JPEG */
+  --img-hero:image-set(url("assets/img/reef-hero.webp") type("image/webp"), url("assets/img/reef-hero.jpg") type("image/jpeg"));
+  --img-acropora:image-set(url("assets/img/reef-acropora.webp") type("image/webp"), url("assets/img/reef-acropora.jpg") type("image/jpeg"));
+  --img-fish:image-set(url("assets/img/reef-fish.webp") type("image/webp"), url("assets/img/reef-fish.jpg") type("image/jpeg"));
 }
 .intro-bg{background:var(--img-hero) center 46%/cover no-repeat}
 
